@@ -29,6 +29,8 @@ argvus sessionctl reload
 
 Quickshell হোস্ট, Taskbar ও Telemetry সারফেস পুনরায় চালু করে Hyprland কনফিগারেশন রিলোড করতে চালান:
 
+এটি উইন্ডো ব্যবস্থাপনা পরিষেবাটিও পুনরায় চালু করে, যাতে minimized উইন্ডোর রেজিস্ট্রি অক্ষত রেখে `argvus` প্যাকেজের আপডেট করা কোড লোড হয়।
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```

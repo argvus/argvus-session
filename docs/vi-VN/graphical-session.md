@@ -29,6 +29,8 @@ argvus sessionctl reload
 
 Để khởi động lại máy chủ Quickshell cùng các bề mặt Taskbar và Telemetry, sau đó tải lại Hyprland, hãy chạy:
 
+Dịch vụ quản lý cửa sổ cũng được khởi động lại để nạp mã `argvus` đã cập nhật mà vẫn giữ sổ đăng ký các cửa sổ đã thu nhỏ.
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```

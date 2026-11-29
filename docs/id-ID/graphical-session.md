@@ -23,6 +23,8 @@ argvus sessionctl reload
 
 Untuk memulai ulang host Quickshell serta permukaan Taskbar dan Telemetry, lalu memuat ulang Hyprland, jalankan:
 
+Layanan pengelolaan jendela juga dimulai ulang agar kode `argvus` yang diperbarui dimuat tanpa menghapus registri jendela yang diminimalkan.
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```

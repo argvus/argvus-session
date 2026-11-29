@@ -15,6 +15,8 @@ argvus sessionctl reload
 
 لإعادة تشغيل مضيف Quickshell وواجهتي Taskbar وTelemetry يدويًا، ثم إعادة تحميل إعدادات Hyprland، نفّذ:
 
+كما تعيد هذه العملية تشغيل خدمة إدارة النوافذ، لتحميل تحديثات حزمة `argvus` مع الحفاظ على سجل النوافذ المصغّرة.
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```

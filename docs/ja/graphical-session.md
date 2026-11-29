@@ -28,6 +28,8 @@ argvus sessionctl reload
 
 Quickshell ホスト、Taskbar と Telemetry の各サーフェスを再起動し、続けて Hyprland を再読み込みするには、次を実行します:
 
+最小化ウィンドウの登録情報を保持したまま、更新された `argvus` パッケージのコードを読み込むため、ウィンドウ管理サービスも再起動します。
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```

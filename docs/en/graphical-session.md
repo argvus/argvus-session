@@ -29,6 +29,8 @@ argvus sessionctl reload
 
 To restart the Quickshell host, Taskbar and Telemetry surfaces, and then reload Hyprland, run:
 
+It also restarts the window-management service to load updated `argvus` code while preserving the minimized-window registry.
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```

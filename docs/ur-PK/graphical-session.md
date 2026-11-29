@@ -11,6 +11,8 @@ argvus sessionctl reload
 
 Quickshell میزبان اور Taskbar و Telemetry سطحوں کو دوبارہ شروع کرنے، پھر Hyprland کو دوبارہ لوڈ کرنے کے لیے چلائیں:
 
+کم سے کم کی گئی ونڈوز کا رجسٹر برقرار رکھتے ہوئے `argvus` پیکیج کا تازہ کوڈ لوڈ کرنے کے لیے ونڈو مینجمنٹ سروس بھی دوبارہ شروع ہوتی ہے۔
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```

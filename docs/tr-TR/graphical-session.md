@@ -29,6 +29,8 @@ argvus sessionctl reload
 
 Quickshell ana makinesini ve Taskbar ile Telemetry yüzeylerini yeniden başlatıp ardından Hyprland’i yeniden yüklemek için çalıştırın:
 
+Küçültülmüş pencerelerin kaydını korurken güncellenmiş `argvus` paketi kodunu yüklemek için pencere yönetimi hizmeti de yeniden başlatılır.
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```

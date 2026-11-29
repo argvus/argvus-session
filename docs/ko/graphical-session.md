@@ -28,6 +28,8 @@ argvus sessionctl reload
 
 Quickshell 호스트와 Taskbar 및 Telemetry 표면을 다시 시작한 다음 Hyprland를 다시 불러오려면 실행하세요:
 
+최소화된 창의 레지스트리를 유지하면서 업데이트된 `argvus` 패키지 코드를 불러오도록 창 관리 서비스도 다시 시작합니다.
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```

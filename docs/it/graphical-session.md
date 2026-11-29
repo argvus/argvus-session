@@ -28,6 +28,8 @@ argvus sessionctl reload
 
 Per riavviare l’host Quickshell e le superfici Taskbar e Telemetry, quindi ricaricare Hyprland, eseguire:
 
+Riavvia anche il servizio di gestione delle finestre per caricare il codice aggiornato del pacchetto `argvus`, preservando il registro delle finestre minimizzate.
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```

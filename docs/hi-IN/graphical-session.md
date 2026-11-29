@@ -29,6 +29,8 @@ argvus sessionctl reload
 
 Quickshell होस्ट, Taskbar और Telemetry सतहों को पुनः प्रारंभ करके Hyprland को फिर से लोड करने के लिए चलाएँ:
 
+यह न्यूनतम की गई विंडो का रजिस्टर सुरक्षित रखते हुए `argvus` पैकेज का नया कोड लोड करने के लिए विंडो प्रबंधन सेवा को भी पुनः प्रारंभ करता है।
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```

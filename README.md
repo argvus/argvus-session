@@ -90,9 +90,11 @@ process. The former `argvus-bars.service` name remains as a compatibility unit
 that starts the shared host; surface units depend on `argvus-shell.service`
 directly.
 
-For an on-demand refresh, `argvus-refresh.service` restarts the shared Shell
-host, Taskbar and Widget Telemetry, then runs `argvus-hyprland.service` to reload
-the compositor configuration. Trigger it with
+For an on-demand refresh, `argvus-refresh.service` restarts the window-management
+backend, shared Shell host, Taskbar and Widget Telemetry, then runs
+`argvus-hyprland.service` to reload the compositor configuration. Restarting the
+backend loads updated `argvus` code while preserving its minimized-window registry.
+Trigger it with
 `systemctl --user restart argvus-refresh.service`. It is not part of the session
 target and does not run automatically at login.
 

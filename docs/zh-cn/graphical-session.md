@@ -28,6 +28,8 @@ argvus sessionctl reload
 
 如需重启 Quickshell 主机及 Taskbar、Telemetry 界面，然后重新加载 Hyprland，请运行：
 
+它还会重启窗口管理服务，以加载更新后的 `argvus` 软件包代码，同时保留已最小化窗口的注册信息。
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```

@@ -28,6 +28,8 @@ argvus sessionctl reload
 
 Чтобы перезапустить хост Quickshell и поверхности Taskbar и Telemetry, а затем перезагрузить Hyprland, выполните:
 
+Служба управления окнами также перезапускается, чтобы загрузить обновлённый код пакета `argvus`, сохранив реестр свёрнутых окон.
+
 ```sh
 systemctl --user restart argvus-refresh.service
 ```
