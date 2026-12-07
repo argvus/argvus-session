@@ -8,7 +8,7 @@ description: 通过图形登录流程启动 ARGVUS。
 
 会话确保即使登录管理器（例如带有 source_profile=false 的 greetd）未导出 shell `PATH` 环境变量，也会将其设置为合理的默认值。这保证了像  `source_profile=false` `hyprland-dialog` 这样的实用程序（Hyprland 启动时使用）可以被子进程发现。
 
-在 Hyprland 准备好之后，`argvus sessionctl` 会启动 `argvus-session.target`。该目标会启动任务栏、控制面板、通知、壁纸、空闲处理、剪贴板、SSH 代理、Secret Service 提供程序及相关服务。从登录移交开始到这些服务启动并且壁纸和任务栏显示在屏幕上（最多再 1.5 秒）期间，屏幕上会保持一个加载旋转图标。在启动 Hyprland 之前，`argvus-start` 会排队配置投影（`argvus-config.service`），该配置在合成器启动期间运行，并要求迎宾程序的 DRM 移交表面释放显示器（`/usr/lib/argvus/greeter/handoff --send release`）；当该表面运行时，它会先使用 `loginctl activate` 激活会话，因此 Hyprland 从不在后台的 VT 上启动。然后会话旋转图标会告诉表面移除隐藏 Hyprland 第一帧的覆盖层。
+在 Hyprland 准备好之后，`argvus sessionctl` 会启动 `argvus-session.target`。该目标会启动任务栏、控制面板、通知、壁纸、空闲处理、剪贴板、SSH 代理、Secret Service 提供程序及相关服务。目标在其准备单元（`argvus-config`、`argvus-session-prepare`、`argvus-session-reload`）完成后即达到，不等待其所需的服务。从登录移交开始直到壁纸和任务栏显示在屏幕上（计入仍在启动的单元，最多再 1.5 秒）期间，屏幕上会保持一个加载旋转图标。在启动 Hyprland 之前，`argvus-start` 会排队配置投影（`argvus-config.service`），该配置在合成器启动期间运行，并要求迎宾程序的 DRM 移交表面释放显示器（`/usr/lib/argvus/greeter/handoff --send release`）；当该表面运行时，它会先使用 `loginctl activate` 激活会话，因此 Hyprland 从不在后台的 VT 上启动。然后会话旋转图标会告诉表面移除隐藏 Hyprland 第一帧的覆盖层。
 
 任务栏和遥测组件是由 `argvus-shell.service` 管理的 Quickshell 进程中的独立界面。使用 `argvus-taskbar.service` 和 `argvus-widget-telemetry.service` 分别控制它们。
 
@@ -48,7 +48,7 @@ systemctl --user restart argvus-refresh.service
 
 打包的即插即用程序使用 `--identity` 启动 Hyprsunset，并且本地服务 `XDG_CONFIG_HOME`/`XDG_CONFIG_DIRS` 指向 `/usr/share/argvus/session/config/night-light`，其配置不包含本地配置文件。这可以避免调度器冲突并在上游 6000 K 默认值启动。它也适用于 ARGVUS 外的上游服务在安装期间；个人 Hyprsunset 文件会被保留。用户的 systemd 覆盖可以优先。没有包安装会写入 HOME。偏好设置在 `/displays/night_light`，覆盖在 `$XDG_RUNTIME_DIR/argvus/night-light/`；参见 `argvus config display night-light status`。
 
-会话从已登录用户的 `$XDG_CONFIG_HOME/locale.conf`（默认值 `~/.config/locale.conf`）加载 LANG，然后再导入环境。这适用于 TTY 和图形登录管理器。语言更改需要注销后重新登录；`/etc/locale.conf` 不会被修改。
+会话从已登录用户的 `$XDG_CONFIG_HOME/locale.conf`（默认值 `~/.config/locale.conf`）加载 LANG，然后再导入环境。这适用于 TTY 和图形登录管理器。如果其中设置了 `ARGVUS_LANGUAGE`，会话还会据此设置 `LANGUAGE`（连字符变为下划线，因此 `pt-BR` 变为 `pt_BR`），使 Nautilus 等 gettext 应用跟随 ARGVUS 界面语言；否则 `LANGUAGE` 取自 LANG 前缀。在控制中心更改语言或区域设置时，会更新激活环境，并退出正在运行的 Nautilus，以便其下一个窗口以新语言打开。运行中的 Hyprland 也会更新，因此从启动器或快捷键打开的应用使用新语言。其他正在运行的应用需要重新登录；`/etc/locale.conf` 不会被修改。
 
 如果没有有效的用户 `LANG`，即使主机区域设置为葡萄牙语，会议也会以英语启动。生成时使用 `en_US.UTF-8`，否则使用 `C.UTF-8`，而不会创建用户配置。区域设置解析发生在配置投影和桌面启动之前。会话会清除继承的 `LC_ALL`，并替换 systemd 用户和 D-Bus 激活环境中的语言变量，包括 `LANGUAGE`。来自同一 locale.conf 的区域类别会被保留。旧的 ARGVUS 语言文件会被忽略。
 

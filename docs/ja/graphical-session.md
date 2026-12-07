@@ -8,7 +8,7 @@ description: グラフィカルログインフローを通じてARGVUSを開始�
 
 セッションは、ログインマネージャ（例えばsource_profile=falseを使用したgreetd）が環境変数をエクスポートしない場合でも、シェル`PATH`環境変数が適切なデフォルトに設定されていることを保証します。これにより、Hyprlandの起動時に使用される `source_profile=false` `hyprland-dialog`などのユーティリティが、子プロセスによって見つけられることが保証されます。
 
-Hyprland の準備ができると、`argvus sessionctl` が `argvus-session.target` を起動します。このターゲットはタスクバー、コントロールパネル、通知、壁紙、アイドル処理、クリップボード、SSH エージェント、Secret Service プロバイダーおよび関連するサービスを起動します。ログイン引き渡しからこれらのサービスが起動し、壁紙とタスクバーが画面に表示されるまで、シングルのロードスピナーが画面に表示され続けます（最大でさらに 1.5 秒）。Hyprland を起動する前に、`argvus-start` は設定投影（`argvus-config.service`）をキューに入れ、これはコンポジタ起動中に実行され、グリータの DRM 引き渡しサーフェスにディスプレイを解放するよう依頼します（`/usr/lib/argvus/greeter/handoff --send release`）。そのサーフェスが動作しているとき、まず `loginctl activate` でセッションをアクティブにするため、Hyprland はバックグラウンドの VT 上で起動することはありません。その後、セッションスピナーはサーフェスに Hyprland の最初のフレームを隠していたオーバーレイを削除するよう指示します。
+Hyprland の準備ができると、`argvus sessionctl` が `argvus-session.target` を起動します。このターゲットはタスクバー、コントロールパネル、通知、壁紙、アイドル処理、クリップボード、SSH エージェント、Secret Service プロバイダーおよび関連するサービスを起動します。ターゲットは準備ユニット（`argvus-config`、`argvus-session-prepare`、`argvus-session-reload`）が完了した時点で到達し、希望するサービスは待ちません。ログイン引き渡しから、起動中のユニットも数えたうえで壁紙とタスクバーが画面に表示されるまで、シングルのロードスピナーが画面に表示され続けます（最大でさらに 1.5 秒）。Hyprland を起動する前に、`argvus-start` は設定投影（`argvus-config.service`）をキューに入れ、これはコンポジタ起動中に実行され、グリータの DRM 引き渡しサーフェスにディスプレイを解放するよう依頼します（`/usr/lib/argvus/greeter/handoff --send release`）。そのサーフェスが動作しているとき、まず `loginctl activate` でセッションをアクティブにするため、Hyprland はバックグラウンドの VT 上で起動することはありません。その後、セッションスピナーはサーフェスに Hyprland の最初のフレームを隠していたオーバーレイを削除するよう指示します。
 
 タスクバーとテレメトリは、`argvus-shell.service` が管理する Quickshell プロセス内の独立したサーフェスです。各サーフェスは `argvus-taskbar.service` と `argvus-widget-telemetry.service` で制御します。
 
@@ -48,7 +48,7 @@ systemctl --user restart argvus-refresh.service
 
 パッケージ化されたドロップインは、`--identity` で Hyprsunset を起動し、サービスローカル `XDG_CONFIG_HOME`/`XDG_CONFIG_DIRS` が `/usr/share/argvus/session/config/night-light` を指すように設定されており、その構成にはネイティブプロファイルは含まれていません。これにより、競合するスケジューラや、上流のデフォルト 6000 K での起動を回避します。また、インストール中でも ARGVUS 外の上流サービスにも適用されます。個人の Hyprsunset ファイルは保持されます。ユーザーの systemd オーバーライドが優先される場合があります。パッケージのインストールにより HOME に書き込まれることはありません。設定は `/displays/night_light` に、オーバーライドは `$XDG_RUNTIME_DIR/argvus/night-light/` に保存されます。詳細は `argvus config display night-light status` を参照してください。
 
-セッションは、環境をインポートする前に、ログインユーザーの `$XDG_CONFIG_HOME/locale.conf`（デフォルトは `~/.config/locale.conf`）から LANG を読み込みます。これは TTY およびグラフィカルログインマネージャーに適用されます。言語の変更にはログアウトして再度ログインする必要があります。`/etc/locale.conf` は変更されません。
+セッションは、環境をインポートする前に、ログインユーザーの `$XDG_CONFIG_HOME/locale.conf`（デフォルトは `~/.config/locale.conf`）から LANG を読み込みます。これは TTY およびグラフィカルログインマネージャーに適用されます。`ARGVUS_LANGUAGE` が設定されている場合、セッションはそこから `LANGUAGE` も設定します（ハイフンはアンダースコアに変わり、`pt-BR` は `pt_BR` になります）。これにより Nautilus などの gettext アプリケーションが ARGVUS の表示言語に従います。コントロールパネルで言語または地域の設定を変更すると、アクティベーション環境が更新され、実行中の Nautilus は終了するため、次のウィンドウは新しい言語で開きます。実行中の Hyprland も更新されるため、ランチャーまたはキーバインドから開いたアプリは新しい言語で起動します。他の実行中のアプリケーションは再ログインが必要です。`/etc/locale.conf` は変更されません。
 
 有効なユーザー`LANG`がない場合、ホストのロケールがポルトガル語であってもセッションは英語で開始されます。生成時には`en_US.UTF-8`を使用し、それ以外の場合は`C.UTF-8`を使用しますが、ユーザー構成は作成されません。ロケールの解決は構成の投影やデスクトップの起動より前に行われます。セッションは継承された`LC_ALL`をクリアし、`LANGUAGE`を含むsystemdユーザーおよびD-Busの起動環境の言語変数を置き換えます。 同じlocale.confからの地域カテゴリは維持されます。従来のARGVUS言語ファイルは無視されます。
 

@@ -8,7 +8,7 @@ description: 그래픽 로그인 흐름을 통해 ARGVUS를 시작하십시오.
 
 세션은 로그인 관리자(예: source_profile=false와 함께 사용하는 greetd)가 환경 변수를 내보내지 않더라도 셸 `PATH` 환경 변수가 합리적인 기본값으로 설정되도록 보장합니다. 이는 Hyprland가 시작 시 사용하는  `source_profile=false` `hyprland-dialog`와 같은 유틸리티를 자식 프로세스가 찾을 수 있도록 보장합니다.
 
-Hyprland가 준비되면 `argvus sessionctl`이 `argvus-session.target`을 시작합니다. 이 대상은 작업 표시줄, 제어판, 알림, 바탕화면, 유휴 처리, 클립보드, SSH 에이전트, 시크릿 서비스 공급자 및 관련 서비스를 시작합니다. 로그인 인계부터 이러한 서비스가 시작되고 바탕화면과 작업 표시줄이 화면에 표시될 때까지 단일 로딩 스피너가 화면에 유지됩니다(최대 1.5초 추가). Hyprland를 실행하기 전에 `argvus-start`은 설정 투영(`argvus-config.service`)을 대기열에 넣고, 이는 컴포지터 시작 중에 실행되며, 그리터의 DRM 인계 표면이 디스플레이를 해제하도록 요청합니다(`/usr/lib/argvus/greeter/handoff --send release`); 해당 표면이 실행되면 먼저 `loginctl activate`으로 세션을 활성화하여 Hyprland가 백그라운드의 VT에서 시작되지 않도록 합니다. 그런 다음 세션 스피너는 해당 표면에 Hyprland의 첫 프레임을 가린 오버레이를 제거하라고 지시합니다.
+Hyprland가 준비되면 `argvus sessionctl`이 `argvus-session.target`을 시작합니다. 이 대상은 작업 표시줄, 제어판, 알림, 바탕화면, 유휴 처리, 클립보드, SSH 에이전트, 시크릿 서비스 공급자 및 관련 서비스를 시작합니다. 대상은 준비 단위(`argvus-config`, `argvus-session-prepare`, `argvus-session-reload`)가 끝나면 도달하며, 원하는 서비스를 기다리지 않습니다. 로그인 인계부터 시작 중인 단위도 포함하여 바탕화면과 작업 표시줄이 화면에 표시될 때까지 단일 로딩 스피너가 화면에 유지됩니다(최대 1.5초 추가). Hyprland를 실행하기 전에 `argvus-start`은 설정 투영(`argvus-config.service`)을 대기열에 넣고, 이는 컴포지터 시작 중에 실행되며, 그리터의 DRM 인계 표면이 디스플레이를 해제하도록 요청합니다(`/usr/lib/argvus/greeter/handoff --send release`); 해당 표면이 실행되면 먼저 `loginctl activate`으로 세션을 활성화하여 Hyprland가 백그라운드의 VT에서 시작되지 않도록 합니다. 그런 다음 세션 스피너는 해당 표면에 Hyprland의 첫 프레임을 가린 오버레이를 제거하라고 지시합니다.
 
 작업 표시줄과 원격 측정 위젯은 `argvus-shell.service`가 관리하는 Quickshell 프로세스의 독립된 표면입니다. 각 표면은 `argvus-taskbar.service`와 `argvus-widget-telemetry.service`로 제어합니다.
 
@@ -48,7 +48,7 @@ systemctl --user restart argvus-refresh.service
 
 패키지화된 드롭인은 `--identity`와 `XDG_CONFIG_HOME`/`XDG_CONFIG_DIRS` 서비스-로컬을 사용하여 Hyprsunset를 시작하며, `/usr/share/argvus/session/config/night-light`를 가리킵니다. 이 구성에는 기본 프로필이 포함되어 있지 않습니다. 이는 충돌하는 스케줄러와 업스트림 6000 K 기본에서의 시작을 방지합니다. 설치된 동안 ARGVUS 외부의 업스트림 서비스에도 적용됩니다; 개인 Hyprsunset 파일은 보존됩니다. 사용자 systemd 오버라이드는 우선 적용될 수 있습니다. 패키지 설치는 HOME에 쓰기를 수행하지 않습니다. 설정은 `/displays/night_light`에, 오버라이드는 `$XDG_RUNTIME_DIR/argvus/night-light/`에 있습니다; `argvus config display night-light status`를 참조하십시오.
 
-세션은 환경을 가져오기 전에 로그인한 사용자의 `$XDG_CONFIG_HOME/locale.conf`(기본 `~/.config/locale.conf`)에서 LANG을 로드합니다. 이는 TTY 및 그래픽 로그인 관리자에 적용됩니다. 언어 변경은 로그아웃 후 다시 로그인해야 적용됩니다; `/etc/locale.conf`는 수정되지 않습니다.
+세션은 환경을 가져오기 전에 로그인한 사용자의 `$XDG_CONFIG_HOME/locale.conf`(기본 `~/.config/locale.conf`)에서 LANG을 로드합니다. 이는 TTY 및 그래픽 로그인 관리자에 적용됩니다. `ARGVUS_LANGUAGE`가 거기 설정되어 있으면 세션은 이 값으로 `LANGUAGE`도 설정합니다(하이픈은 밑줄로 바뀌어 `pt-BR`은 `pt_BR`이 됩니다). 그래서 Nautilus 같은 gettext 애플리케이션이 ARGVUS 인터페이스 언어를 따릅니다. 컨트롤 패널에서 언어 또는 지역 형식을 바꾸면 활성화 환경이 갱신되고 실행 중인 Nautilus가 종료되어 다음 창이 새 언어로 열립니다. 실행 중인 Hyprland도 갱신되므로, 런처나 키 바인딩에서 연 애플리케이션은 새 언어를 사용합니다. 다른 실행 중인 애플리케이션은 다시 로그인해야 합니다; `/etc/locale.conf`는 수정되지 않습니다.
 
 유효한 사용자 `LANG`가 없으면, 호스트 로케일이 포르투갈어일지라도 세션은 영어로 시작됩니다. 생성될 때 `en_US.UTF-8`를 사용하고, 그렇지 않으면 `C.UTF-8`를 사용하며, 사용자 구성을 생성하지 않습니다. 로케일 결정은 구성 프로젝션 및 데스크탑 시작 전에 이루어집니다. 세션은 상속된 `LC_ALL`를 제거하고 systemd 사용자 및 D-Bus 활성화 환경의 언어 변수를 대체하며, `LANGUAGE`를 포함합니다. 동일한 locale.conf의 지역 범주는 유지됩니다. 기존 ARGVUS 언어 파일은 무시됩니다.
 
