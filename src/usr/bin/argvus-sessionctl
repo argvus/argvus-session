@@ -59,16 +59,22 @@ import_environment() {
   # A reload launched from a transient user unit may not inherit the
   # compositor environment. Reuse the user manager's known graphical values
   # instead of importing empty variables and making subsequent GUI launches
-  # stale or incomplete.
+  # stale or incomplete. The manager's environment is read once here: at login
+  # most of these are unset, and each separate query is a D-Bus round trip.
+  _systemd_environment=""
+  _systemd_available=false
+  if have systemctl && _systemd_environment="$(systemctl --user show-environment 2>/dev/null)"; then
+    _systemd_available=true
+  fi
   for _name in WAYLAND_DISPLAY DISPLAY XDG_RUNTIME_DIR HYPRLAND_INSTANCE_SIGNATURE HYPRLAND_CMD DBUS_SESSION_BUS_ADDRESS; do
     eval "_current=\${${_name}:-}"
     [ -n "$_current" ] || {
-      _current="$(systemd_env_value "$_name")"
+      _current="$(printf '%s\n' "$_systemd_environment" | sed -n "s/^${_name}=//p" | tail -n 1)"
       [ -n "$_current" ] && export "$_name=$_current"
     }
   done
 
-  if user_systemd_available; then
+  if [ "$_systemd_available" = true ]; then
     systemctl --user import-environment \
       ARGVUS_CONFIG_HOME ARGVUS_SYSTEM_CONFIG PATH \
       XDG_CONFIG_HOME XDG_CONFIG_DIRS XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP \
@@ -199,17 +205,31 @@ log_timing() {
   printf '%s timing %s %sms\n' "$(date +%s%3N)" "$1" "$2" >> "$LOG"
 }
 
+# Whether a unit is active, activating, or has a start job still queued. The
+# session target does not wait for the desktop components, so right after it
+# starts they can still be waiting for their own ordering dependencies.
+unit_running_or_starting() {
+  _unit_state="$(systemctl --user show --property=ActiveState --property=Job "$1" 2>/dev/null)" || return 1
+  case "$_unit_state" in
+    *ActiveState=active*|*ActiveState=activating*|*ActiveState=reloading*) return 0 ;;
+  esac
+  case "$_unit_state" in
+    *Job=[0-9]*) return 0 ;;
+  esac
+  return 1
+}
+
 # Waits, bounded, until the wallpaper and the taskbar are on screen. A simple
 # service counts as started once its process exists, before it maps a surface,
 # so the overlay must not leave on the target state alone. A surface whose unit
-# is not running is not waited for. The time each surface took and the whole
-# wait are logged as timing entries.
+# is neither running nor about to start is not waited for. The time each
+# surface took and the whole wait are logged as timing entries.
 wait_desktop_surfaces() {
   have hyprctl && have jq || return 0
   _need_wallpaper=false
   _need_taskbar=false
-  systemctl --user is-active --quiet argvus-wallpaper.service && _need_wallpaper=true
-  systemctl --user is-active --quiet argvus-taskbar.service && _need_taskbar=true
+  unit_running_or_starting argvus-wallpaper.service && _need_wallpaper=true
+  unit_running_or_starting argvus-taskbar.service && _need_taskbar=true
   [ "$_need_wallpaper" = true ] || [ "$_need_taskbar" = true ] || return 0
 
   _surfaces_started_ms="$(date +%s%3N)"

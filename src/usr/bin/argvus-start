@@ -177,9 +177,16 @@ else
   log "using packaged Lua config"
 fi
 
-if [ "$HYPRLAND_LUA" = "$USER_HYPRLAND_LUA" ] && [ -f "$USER_HYPRLAND_LUA" ] && ! verify_config "$USER_HYPRLAND_LUA"; then
-  log "user Lua config failed validation; falling back to ${SYSTEM_HYPRLAND_LUA}"
-  HYPRLAND_LUA="$SYSTEM_HYPRLAND_LUA"
+# The configuration that already passed here is not verified a second time
+# below: each check starts a full Hyprland process on the login path.
+VERIFIED_LUA=""
+if [ "$HYPRLAND_LUA" = "$USER_HYPRLAND_LUA" ] && [ -f "$USER_HYPRLAND_LUA" ]; then
+  if verify_config "$USER_HYPRLAND_LUA"; then
+    VERIFIED_LUA="$USER_HYPRLAND_LUA"
+  else
+    log "user Lua config failed validation; falling back to ${SYSTEM_HYPRLAND_LUA}"
+    HYPRLAND_LUA="$SYSTEM_HYPRLAND_LUA"
+  fi
 fi
 
 log "Hyprland Lua config: ${HYPRLAND_LUA}"
@@ -192,7 +199,7 @@ if [ ! -f "$HYPRLAND_LUA" ]; then
   exit 78
 fi
 
-if ! verify_config "$HYPRLAND_LUA"; then
+if [ "$HYPRLAND_LUA" != "$VERIFIED_LUA" ] && ! verify_config "$HYPRLAND_LUA"; then
   log "Hyprland Lua config failed validation: ${HYPRLAND_LUA}"
   argvus_tr session startup.config_invalid "path=$HYPRLAND_LUA" | tee -a "$LOG" >&2
   exit 78

@@ -71,8 +71,17 @@ locale_apply() {
       LANG=C.UTF-8
     fi
   fi
+  # The ARGVUS language also selects the translations of gettext applications
+  # such as Nautilus. The Control Center applies the same rule when the
+  # language changes during a session.
+  _locale_language="$(locale_user_application_language)"
+  if [ -n "$_locale_language" ]; then
+    _locale_language="$(printf '%s' "$_locale_language" | tr '-' '_')"
+  else
+    _locale_language="${LANG%%.*}"
+  fi
   # Empty values also clear stale variables in the D-Bus activation environment.
-  export LANG LC_ALL='' LC_MESSAGES="$LANG" LANGUAGE="${LANG%%.*}"
+  export LANG LC_ALL='' LC_MESSAGES="$LANG" LANGUAGE="$_locale_language"
   for _locale_category in LC_CTYPE LC_NUMERIC LC_TIME LC_COLLATE LC_MONETARY LC_PAPER LC_NAME LC_ADDRESS LC_TELEPHONE LC_MEASUREMENT LC_IDENTIFICATION; do
     export "$_locale_category="
   done

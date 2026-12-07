@@ -1,6 +1,14 @@
 [Unit]
 Description=ARGVUS Desktop Session
 Documentation=man:systemd.special(7)
+# With default dependencies, systemd orders a target after every unit it
+# wants, so `sessionctl ready` waited for the bar units and their surface polls
+# before retiring the loading overlay. The target is ordered only after the
+# preparation units listed in After= below; the overlay waits for the visible
+# surfaces itself, with a bound (see wait_desktop_surfaces in sessionctl).
+DefaultDependencies=no
+Conflicts=shutdown.target
+Before=shutdown.target
 PartOf=graphical-session.target
 Wants=graphical-session.target
 Wants=argvus-session-prepare.service
