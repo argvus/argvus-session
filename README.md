@@ -230,16 +230,15 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/argvus/session.log
 
 ## Release Flow
 
-Tag pushes build a signed Arch package and publish it to the shared
-`argvus/packages` repository. GitHub Releases are not used for package
-distribution.
+Tag pushes build the Arch package, create a GitHub Release with the package and
+`SHA256SUMS`, and publish the package to the OrbitBits pacman repository through
+`orbitbits/packaging`.
 
 ## Related Repositories
 
 - https://github.com/argvus/argvus
 - https://github.com/argvus/argvus
 - https://github.com/argvus/argvus-display
-- https://github.com/argvus/packages
 
 ## Contributing and policies
 

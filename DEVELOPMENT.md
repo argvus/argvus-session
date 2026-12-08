@@ -56,19 +56,17 @@ argvus tty
 ```
 
 The package is architecture-independent, so `makepkg` produces a file named
-`argvus-session-X.Y.Z-1-any.pkg.tar.zst`. It is still published under
-`argvus/packages/public/arch/x86_64/`, matching the repository layout used by
-the Argvus package server.
+`argvus-session-X.Y.Z-1-any.pkg.tar.zst`. The release publishes it to the OrbitBits
+pacman repository (`https://packages.orbitbits.com/arch/$arch`) through `orbitbits/packaging`.
 
 ## Release Flow
 
 1. Tag `vX.Y.Z` and push the tag.
-2. Confirm the package workflow builds `argvus-session-X.Y.Z-1-any.pkg.tar.zst` and its `.sig`.
-3. Confirm the workflow publishes both files to `argvus/packages` under `public/arch/x86_64/` and updates the Arch repository database.
+2. Confirm the `package` job builds `argvus-session-X.Y.Z-1-any.pkg.tar.zst`, lints it with namcap and creates the GitHub Release with the package and `SHA256SUMS`.
+3. Confirm the `publish` job sends the publish request to `orbitbits/packaging`, which publishes the package to the OrbitBits pacman repository.
 
-The project does not create GitHub Releases for package distribution. The built
-`.pkg.tar.zst` and `.sig` are kept as GitHub Actions artifacts for one day only;
-the permanent package copies live in `argvus/packages`.
+The workflow artifact is kept for seven days. Published repository files are
+immutable, so a rebuild with different content needs a higher `pkgrel`.
 
 Hypridle startup reads the saved `/power/keep_awake` request before consulting
 compatibility markers. This also covers session reload after an interrupted
