@@ -62,10 +62,10 @@ pacman repository (`https://packages.orbitbits.com/arch/$arch`) through `orbitbi
 ## Release Flow
 
 1. Tag `vX.Y.Z` and push the tag.
-2. Confirm the `package` job builds `argvus-session-X.Y.Z-1-any.pkg.tar.zst`, lints it with namcap and creates the GitHub Release with the package and `SHA256SUMS`.
+2. Confirm the `package` job builds `argvus-session-X.Y.Z-1-any.pkg.tar.zst`, lints it with namcap, and uploads the package and `SHA256SUMS` as a workflow artifact. No GitHub Release is created.
 3. Confirm the `publish` job sends the publish request to `orbitbits/packaging`, which publishes the package to the OrbitBits pacman repository.
 
-The workflow artifact is kept for seven days. Published repository files are
+The workflow artifact is kept for one day and is discarded after that; it is only a transport to `orbitbits/packaging`. Published repository files are
 immutable, so a rebuild with different content needs a higher `pkgrel`.
 
 Hypridle startup reads the saved `/power/keep_awake` request before consulting
