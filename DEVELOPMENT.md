@@ -62,7 +62,7 @@ pacman repository (`https://packages.orbitbits.com/arch/$arch`) through `orbitbi
 ## Release Flow
 
 1. Tag `vX.Y.Z` and push the tag.
-2. Confirm the `package` job builds `argvus-session-X.Y.Z-1-any.pkg.tar.zst`, lints it with namcap, and uploads the package and `SHA256SUMS` as a workflow artifact. No GitHub Release is created.
+2. Confirm the `package` job builds `argvus-session-X.Y.Z-1-any.pkg.tar.zst`, lints it with namcap, and uploads the package and `SHA256SUMS` as a workflow artifact. The package job also creates a GitHub Release for the tag with generated release notes; GitHub attaches only the source archives, and no package file and no `SHA256SUMS` is attached to it.
 3. Confirm the `publish` job sends the publish request to `orbitbits/packaging`, which publishes the package to the OrbitBits pacman repository.
 
 The workflow artifact is kept for one day and is discarded after that; it is only a transport to `orbitbits/packaging`. Published repository files are

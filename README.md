@@ -232,7 +232,7 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/argvus/session.log
 
 Tag pushes build the Arch package, upload it with `SHA256SUMS` as a one-day workflow
 artifact, and publish the package to the OrbitBits pacman repository through
-`orbitbits/packaging`. No GitHub Release is created. The OrbitBits pacman repository is not live yet, so until it is, the package is not available anywhere else.
+`orbitbits/packaging`. The package job also creates a GitHub Release for the tag with generated release notes; GitHub attaches only the source archives, and no package file and no `SHA256SUMS` is attached to it. The OrbitBits pacman repository is not live yet, so until it is, the package is not available anywhere else.
 
 ## Related Repositories
 
