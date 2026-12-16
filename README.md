@@ -88,7 +88,11 @@ telemetry surface during login. `argvus-shell.service` hosts the Taskbar,
 Telemetry, Floating Window Bar, and Control Panel surfaces in one Quickshell
 process. The former `argvus-bars.service` name remains as a compatibility unit
 that starts the shared host; surface units depend on `argvus-shell.service`
-directly.
+directly. `argvus-shell.service` also pulls in the Taskbar, Floating Window Bar
+and Widget Telemetry units with `Wants=`, so every start of the shell (including
+through `argvus-bars.service` or an automatic restart after a failure) starts
+them too. Widget Telemetry keeps its own `ExecCondition`, so a disabled panel
+stays off.
 
 For an on-demand refresh, `argvus-refresh.service` restarts the window-management
 backend, shared Shell host, Taskbar and Widget Telemetry, then runs
