@@ -3,6 +3,13 @@ Description=ARGVUS Shell shared Quickshell host
 StopWhenUnneeded=yes
 PartOf=argvus-session.target graphical-session.target
 After=argvus-session-prepare.service graphical-session.target
+# The bar surfaces require the shell, so stopping it stops them as well.
+# Pull them in on every start of the shell (argvus-bars.service, a restart
+# after a failure), or the shell comes back without any surface: a restart of
+# argvus-session.target does not start the units that are already stopped.
+# The surfaces are ordered after the shell; widget telemetry keeps its own
+# ExecCondition, so a disabled panel stays off.
+Wants=argvus-taskbar.service argvus-window-bar.service argvus-widget-telemetry.service
 
 [Service]
 Type=simple

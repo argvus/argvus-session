@@ -104,6 +104,26 @@ class SessionctlDelegationTests(unittest.TestCase):
         self.assertIn("Wants=argvus-shell.service", contents)
         self.assertIn("Wants=argvus-taskbar.service", contents)
 
+    def test_shell_host_starts_the_bar_surfaces_it_hosts(self):
+        # The surfaces require the shell, so a stop of the shell stops them;
+        # every start of the shell must bring them back.
+        units = Path(__file__).resolve().parents[1] / (
+            "src/usr/share/argvus/session/config/systemd/user"
+        )
+        shell_unit = (units / "argvus-shell.service").read_text()
+        wanted = [
+            line.split("=", 1)[1].split()
+            for line in shell_unit.splitlines()
+            if line.startswith("Wants=")
+        ]
+        wanted = {unit for units_line in wanted for unit in units_line}
+        for surface in ("taskbar", "window-bar", "widget-telemetry"):
+            unit = f"argvus-{surface}.service"
+            self.assertIn(unit, wanted)
+            contents = (units / unit).read_text()
+            self.assertIn("Requires=argvus-shell.service", contents)
+            self.assertIn("After=argvus-shell.service", contents)
+
     def test_shell_host_dispatch_is_not_shadowed_by_legacy_quickshell_alias(self):
         root = Path(__file__).resolve().parents[1]
         units = root / "src/usr/share/argvus/session/config/systemd/user"
