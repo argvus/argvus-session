@@ -40,15 +40,17 @@ for _argvus_module in notify hypr; do
 done
 
 if ! command -v notify_send >/dev/null 2>&1; then
+  # notify_send SUMMARY BODY [ICON]
   notify_send() {
     command -v notify-send >/dev/null 2>&1 || return 0
-    notify-send "$@" >/dev/null 2>&1 || true
+    notify-send -a ARGVUS -i "${3:-dialog-information}" "$1" "$2" >/dev/null 2>&1 || true
   }
 fi
 
 if ! command -v notify_error >/dev/null 2>&1; then
+  # notify_error SUMMARY BODY [ICON]
   notify_error() {
-    notify_send "$(argvus_tr session error.title): $1" "$2"
+    notify_send "$(argvus_tr session error.title): $1" "$2" "${3:-dialog-error}"
   }
 fi
 

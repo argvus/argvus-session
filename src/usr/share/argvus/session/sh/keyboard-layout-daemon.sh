@@ -72,7 +72,7 @@ socat -u "UNIX-CONNECT:${SOCKET}" - 2>/dev/null \
         last="$layout"
         title="$(argvus_tr session keyboard.layout.title)"
         code="$(layout_code "$dev" "$layout")"
-        notify-send --app-name="$title" --icon=input-keyboard "$title" \
+        notify-send --app-name=ARGVUS --icon=input-keyboard "$title" \
           "$(argvus_tr session keyboard.layout.changed "layout=$code")"
         # Coalesce the burst emitted simultaneously by several keyboards.
         sleep 0.2

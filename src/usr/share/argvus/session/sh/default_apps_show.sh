@@ -26,7 +26,7 @@ if [ -z "$FOUND" ]; then
 fi
 
 if [ -z "$FOUND" ]; then
-  notify-send "$(argvus_tr session default_apps.title)" \
+  notify-send -a ARGVUS -i preferences-desktop-default-applications "$(argvus_tr session default_apps.title)" \
     "$(argvus_tr session default_apps.missing)" >/dev/null 2>&1 || true
   exit 1
 fi
