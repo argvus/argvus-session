@@ -238,11 +238,10 @@ class SessionctlDelegationTests(unittest.TestCase):
                 restarts = [line for line in calls if line.startswith("argvus config session-restart")]
                 if status == 0:
                     self.assertEqual(restarts, [
-                        "argvus config session-restart wallpaper hypridle taskbar dunst "
-                        "control-panel polkit"])
+                        "argvus config session-restart wallpaper hypridle taskbar dunst polkit"])
                 else:
                     self.assertEqual(restarts, [])
-                # The full plan recreates the bars and the panel: under the splash.
+                # The full plan recreates the bars: under the splash.
                 self.assertIn("argvus config session-splash start", calls)
 
     def test_targeted_power_reload_restarts_only_hypridle(self):
@@ -326,7 +325,7 @@ class SessionctlDelegationTests(unittest.TestCase):
             self.assertIn("argvus config session-reload-config", calls)
             self.assertIn("argvus config theme-runtime consumers", calls)
             self.assertIn("argvus config session-restart wallpaper", calls)
-            self.assertIn("argvus config session-restart taskbar control-panel", calls)
+            self.assertIn("argvus config session-restart taskbar", calls)
 
     def test_import_publishes_user_default_and_clears_inherited_language(self):
         with tempfile.TemporaryDirectory() as directory:

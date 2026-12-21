@@ -430,14 +430,13 @@ ${_target}"
       printf '%s\n' "$_decision" | sed -n '2,$p' | grep -qx "$_target"
     }
 
-    # The splash covers only what recreates a surface: a Taskbar bar or the
-    # Control Panel coming back moves every window. Everything else reloads in
-    # place. argvus-config starts the splash only when none is running, and
-    # prints "started" only when this call started it, so only that call owns it.
+    # The splash covers only what recreates a surface: a Taskbar bar coming back
+    # moves every window. Everything else reloads in place. argvus-config starts
+    # the splash only when none is running, and prints "started" only when this
+    # call started it, so only that call owns it.
     _overlay_owner=0
     if [ "${ARGVUS_SELECTOR_APPLY:-0}" != 1 ] && {
-      _target_enabled taskbar || _target_enabled widget_telemetry ||
-        _target_enabled control_panel;
+      _target_enabled taskbar || _target_enabled widget_telemetry;
     }; then
       if [ "$(argvus config session-splash start 2>/dev/null)" = "started" ]; then
         _overlay_owner=1
@@ -463,17 +462,20 @@ ${_target}"
     # One systemd transaction deduplicates shared units and schedules independent
     # surfaces together while retaining their declared ordering dependencies.
     set --
-    for _component in taskbar widget_telemetry control_panel notifications polkit hypridle; do
+    for _component in taskbar widget_telemetry notifications polkit hypridle; do
       if _target_enabled "$_component"; then
         case "$_component" in
           widget_telemetry) set -- "$@" widget-telemetry ;;
-          control_panel) set -- "$@" control-panel ;;
           *) set -- "$@" "$_component" ;;
         esac
       fi
     done
     if [ "$_status" -eq 0 ] && [ "$#" -gt 0 ]; then
       restart_components "$@" || _status=$?
+    fi
+    if [ "$_status" -eq 0 ] && _target_enabled control_panel; then
+      # The panel is docked in the taskbar and reads its cards again in place.
+      bars_ipc sidebar reloadCards >/dev/null 2>&1 || :
     fi
     [ "$_overlay_owner" -eq 1 ] && argvus config session-splash stop
     return "$_status"
@@ -490,7 +492,7 @@ ${_target}"
       _status=0
       reload_runtime_configuration || _status=$?
       if [ "$_status" -eq 0 ]; then
-        restart_components wallpaper hypridle taskbar dunst control-panel polkit || _status=$?
+        restart_components wallpaper hypridle taskbar dunst polkit || _status=$?
       fi
       [ "$_overlay_owner" -eq 1 ] && argvus config session-splash stop
       return "$_status"
@@ -514,9 +516,8 @@ reload_config_transaction() {
   require_systemd
   import_environment
   # The projection only writes files: no cover. The runtime half shows the
-  # splash itself, and only when it recreates a bar or the Control Panel. A
-  # splash left by an interrupted reload would block that one, so it is
-  # cleared first.
+  # splash itself, and only when it recreates a bar. A splash left by an
+  # interrupted reload would block that one, so it is cleared first.
   argvus config session-splash stop
   _status=0
   ARGVUS_CONFIG_SERVICE=1 ARGVUS_CONFIG_HOME="$CONFIG_HOME" \
@@ -584,7 +585,7 @@ wait_bar_surface() {
 bar_surface() {
   _surface="${1:-}"
   _action="${2:-}"
-  case "$_surface" in taskbar|widget-telemetry|window-bar|control-panel) ;; *) return 64 ;; esac
+  case "$_surface" in taskbar|widget-telemetry|window-bar) ;; *) return 64 ;; esac
   _runtime="${XDG_RUNTIME_DIR:?}/argvus/bars"
   _marker="$_runtime/$_surface.active"
   case "$_action" in
@@ -861,7 +862,7 @@ run_component() {
       exec dunst -config "$(paths_config notifications/config/dunstrc)"
       ;;
     control-panel|quickshell)
-      exec systemctl --user restart argvus-control-panel.service
+      exec systemctl --user restart argvus-shell.service
       ;;
     clipboard-text|clipboard-image)
       _clipboard_enabled="$(clipboard_preference)" || exit 1
