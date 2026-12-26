@@ -55,8 +55,8 @@ fallback() {
     text_editor) printf 'mousepad\n' ;;
     terminal_editor) printf 'vim\n' ;;
     browser) printf 'xdg-open\n' ;;
-    image_viewer) printf 'imv\n' ;;
-    pdf_viewer) printf 'zathura\n' ;;
+    image_viewer) printf 'argvus-viewer\n' ;;
+    pdf_viewer) printf 'argvus-viewer\n' ;;
     video_player) printf 'mpv\n' ;;
     audio_player) printf 'audacious\n' ;;
     archive) printf 'xarchiver\n' ;;

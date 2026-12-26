@@ -50,8 +50,8 @@ get_default_value() {
       file_manager) printf 'argvus --spf\n' ;;
       terminal_editor) printf 'vim\n' ;;
       text_editor) printf 'mousepad\n' ;;
-      image_viewer) printf 'imv\n' ;;
-      pdf_viewer) printf 'zathura\n' ;;
+      image_viewer) printf 'argvus-viewer\n' ;;
+      pdf_viewer) printf 'argvus-viewer\n' ;;
       video_player) printf 'mpv\n' ;;
       audio_player) printf 'audacious\n' ;;
       archive) printf 'xarchiver\n' ;;
@@ -102,8 +102,8 @@ fi
 [ -n "$FILE_MANAGER" ] || FILE_MANAGER="argvus --spf"
 [ -n "$TERMINAL_EDITOR" ] || TERMINAL_EDITOR="vim"
 [ -n "$TEXT_EDITOR" ] || TEXT_EDITOR="mousepad"
-[ -n "$IMAGE_VIEWER" ] || IMAGE_VIEWER="imv"
-[ -n "$PDF_VIEWER" ] || PDF_VIEWER="zathura"
+[ -n "$IMAGE_VIEWER" ] || IMAGE_VIEWER="argvus-viewer"
+[ -n "$PDF_VIEWER" ] || PDF_VIEWER="argvus-viewer"
 [ -n "$VIDEO_PLAYER" ] || VIDEO_PLAYER="mpv"
 [ -n "$AUDIO_PLAYER" ] || AUDIO_PLAYER="audacious"
 [ -n "$ARCHIVE_APP" ] || ARCHIVE_APP="xarchiver"
