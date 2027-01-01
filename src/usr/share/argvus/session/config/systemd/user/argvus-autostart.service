@@ -1,0 +1,11 @@
+[Unit]
+Description=ARGVUS applications chosen in the Autostart page
+PartOf=argvus-session.target
+# The applications open windows and tray icons, so the desktop comes first.
+After=argvus-session-prepare.service argvus-session-reload.service graphical-session.target argvus-shell.service argvus-taskbar.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/argvus config session-autostart
+# Without this, every refresh of the session would start the applications again.
+RemainAfterExit=yes
