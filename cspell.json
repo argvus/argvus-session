@@ -16,6 +16,7 @@
     "LICENSE",
     "AUTHORS.md",
     "TODO.txt",
-    "**/PKGBUILD*"
+    "**/PKGBUILD*",
+    "docs/!(en)/**"
   ]
 }
