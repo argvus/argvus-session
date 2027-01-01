@@ -65,7 +65,9 @@ argvus-session.target
         |-- argvus-secret-service.service
         |-- argvus-clipboard-text.service
         |-- argvus-clipboard-image.service
-        `-- argvus-keyboard-layout.service
+        |-- argvus-keyboard-layout.service
+        |-- argvus-autostart.service (runs only the autostart entries the user enabled in ~/.config/autostart)
+        `-- argvus-virtualbox-guest.service (VirtualBox guests with virtualbox-guest-utils only)
 ```
 
 `argvus start` starts `argvus-session-loading.service` before launching
@@ -102,9 +104,15 @@ Trigger it with
 `systemctl --user restart argvus-refresh.service`. It is not part of the session
 target and does not run automatically at login.
 
-When `argvus start` detects a virtual machine, it exports `ARGVUS_LOW_POWER=1`
-and software-rendering compatibility variables. The packaged Hyprland config
-uses that mode to disable blur, shadows, and animations for VM sessions. The
+When `argvus start` runs, it asks `argvus virtualization environment` whether
+the machine is a virtual machine and whether its GPU can draw. A virtual machine
+with 3D acceleration uses it, and the session does not force software rendering.
+Only when that acceleration is missing does the session export
+`LIBGL_ALWAYS_SOFTWARE=1` and `ARGVUS_LOW_POWER=1`. Being inside a virtual
+machine does not turn off visual effects by itself. `ARGVUS_VM_RENDERING` accepts
+`auto` (the default), `software` or `hardware` and overrides that choice inside a
+virtual machine; on physical hardware it has no effect.
+`ARGVUS_LOW_POWER=1` makes the wallpaper start `swaybg` before `hyprpaper`. The
 interactive visual settings are persisted independently by `argvus config` as
 `/effects/animations`, `/effects/blur_global_enabled` and one
 `/effects/transparency_<surface>_enabled` switch per surface. The former
