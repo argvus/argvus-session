@@ -84,8 +84,8 @@ import_environment() {
       LC_ADDRESS LC_TELEPHONE LC_MEASUREMENT LC_IDENTIFICATION \
       XDG_CURRENT_DESKTOP XDG_SESSION_CLASS XDG_SESSION_ID XDG_VTNR \
       XDG_RUNTIME_DIR HYPRLAND_INSTANCE_SIGNATURE HYPRLAND_CMD \
-      ARGVUS_VIRTUALIZATION ARGVUS_LOW_POWER LIBGL_ALWAYS_SOFTWARE WLR_RENDERER_ALLOW_SOFTWARE \
-      WLR_NO_HARDWARE_CURSORS AQ_NO_MODIFIERS \
+      ARGVUS_VIRTUALIZATION ARGVUS_VM_RENDERER ARGVUS_LOW_POWER LIBGL_ALWAYS_SOFTWARE \
+      AQ_NO_MODIFIERS \
       QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME QT_QUICK_CONTROLS_STYLE \
       XCURSOR_THEME XCURSOR_SIZE HYPRCURSOR_SIZE EDITOR VISUAL \
       MOZ_ENABLE_WAYLAND ELECTRON_OZONE_PLATFORM_HINT SDL_VIDEODRIVER \
@@ -102,8 +102,8 @@ import_environment() {
       LC_CTYPE LC_NUMERIC LC_TIME LC_COLLATE LC_MONETARY LC_PAPER LC_NAME \
       LC_ADDRESS LC_TELEPHONE LC_MEASUREMENT LC_IDENTIFICATION \
       XDG_RUNTIME_DIR HYPRLAND_INSTANCE_SIGNATURE \
-      ARGVUS_VIRTUALIZATION ARGVUS_LOW_POWER LIBGL_ALWAYS_SOFTWARE WLR_RENDERER_ALLOW_SOFTWARE \
-      WLR_NO_HARDWARE_CURSORS AQ_NO_MODIFIERS \
+      ARGVUS_VIRTUALIZATION ARGVUS_VM_RENDERER ARGVUS_LOW_POWER LIBGL_ALWAYS_SOFTWARE \
+      AQ_NO_MODIFIERS \
       QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME QT_QUICK_CONTROLS_STYLE \
       XCURSOR_THEME XCURSOR_SIZE HYPRCURSOR_SIZE EDITOR VISUAL \
       MOZ_ENABLE_WAYLAND ELECTRON_OZONE_PLATFORM_HINT SDL_VIDEODRIVER \
@@ -623,22 +623,16 @@ default_wallpaper() {
   done
 }
 
+# True when argvus-start found that this session draws with the CPU.
 low_power_session() {
-  [ "${ARGVUS_LOW_POWER:-0}" = "1" ] && return 0
-
-  if have systemd-detect-virt; then
-    systemd-detect-virt --vm >/dev/null 2>&1
-    return $?
-  fi
-
-  return 1
+  [ "${ARGVUS_LOW_POWER:-0}" = "1" ]
 }
 
 run_swaybg_wallpaper() {
   _wallpaper="$1"
   have swaybg || return 1
   log "starting swaybg with ${_wallpaper}"
-  exec swaybg -m fill -i "$_wallpaper"
+  swaybg -m fill -i "$_wallpaper"
 }
 
 run_hyprpaper_wallpaper() {
@@ -647,18 +641,19 @@ run_hyprpaper_wallpaper() {
 
   runtime_config="$(hypr_wallpaper_runtime_config "$_wallpaper")"
   log "starting hyprpaper with ${_wallpaper}"
-
-  set +e
   hyprpaper -c "$runtime_config"
-  _status=$?
-  set -e
+}
 
-  if [ "$_status" -le 128 ] || [ "$_status" -eq 139 ]; then
-    log "hyprpaper exited with ${_status}; trying swaybg fallback"
-    run_swaybg_wallpaper "$_wallpaper"
-  fi
-
-  exit "$_status"
+# Runs one wallpaper program until it ends. Returns only when the other one
+# should be tried: a stop request (HUP, INT or TERM) ends this service too.
+run_wallpaper_backend() {
+  _backend="$1"
+  _status=0
+  "run_${_backend}_wallpaper" "$2" || _status=$?
+  case "$_status" in
+    129|130|143) exit "$_status" ;;
+  esac
+  log "${_backend} exited with ${_status}"
 }
 
 persisted_wallpaper() {
@@ -672,7 +667,7 @@ persisted_wallpaper() {
   # Keep the file-based fallback below for older installations and custom
   # layouts, but do not let a stale generated hyprpaper.conf win over a newer
   # theme wallpaper.
-  if have argvus-config; then
+  if have argvus; then
     _canonical_wallpaper="$(
       ARGVUS_CONFIG_HOME="$CONFIG_HOME" argvus config get /appearance/wallpaper --raw 2>/dev/null || true
     )"
@@ -710,25 +705,17 @@ run_wallpaper() {
 
   wait_graphical_runtime wallpaper
 
-  # Official wallpapers use JPEG XL. Prefer hyprpaper for this format before
-  # the low-power swaybg path, whose codec support varies by build.
-  case "$_wallpaper" in
-    *.jxl)
-      run_hyprpaper_wallpaper "$_wallpaper" || run_swaybg_wallpaper "$_wallpaper" || true
-      return 0
-      ;;
-  esac
-
+  # hyprpaper needs GPU buffers. Without a GPU it stays alive and shows nothing,
+  # so a CPU session starts with swaybg, which draws in shared memory.
   if low_power_session; then
-    run_swaybg_wallpaper "$_wallpaper" || {
-      log "low-power wallpaper requested, but swaybg is unavailable"
-    }
+    run_wallpaper_backend swaybg "$_wallpaper"
+    run_wallpaper_backend hyprpaper "$_wallpaper"
+  else
+    run_wallpaper_backend hyprpaper "$_wallpaper"
+    run_wallpaper_backend swaybg "$_wallpaper"
   fi
 
-  run_hyprpaper_wallpaper "$_wallpaper" || true
-  run_swaybg_wallpaper "$_wallpaper" || true
-
-  log "wallpaper skipped; neither hyprpaper nor swaybg is installed"
+  log "wallpaper skipped; neither hyprpaper nor swaybg could show it"
   exit 0
 }
 

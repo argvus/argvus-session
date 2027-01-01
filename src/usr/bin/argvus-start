@@ -88,52 +88,36 @@ is_argvus_user_config() {
   return 0
 }
 
-detect_virtualization() {
-  if command -v systemd-detect-virt >/dev/null 2>&1; then
-    systemd-detect-virt --vm 2>/dev/null || true
-    return
-  fi
-
-  for dmi_file in /sys/class/dmi/id/product_name /sys/class/dmi/id/sys_vendor; do
-    [ -r "$dmi_file" ] || continue
-    case "$(sed -n '1p' "$dmi_file")" in
-      *VirtualBox*) printf '%s\n' oracle; return ;;
-      *KVM*|*QEMU*) printf '%s\n' kvm; return ;;
-      *VMware*) printf '%s\n' vmware; return ;;
-    esac
-  done
-
-  printf '%s\n' none
-}
-
-configure_virtual_machine() {
-  virtualization="$1"
-  case "$virtualization" in
-    none|'')
-      unset WLR_RENDERER GBM_BACKEND LIBVA_DRIVER_NAME __GLX_VENDOR_LIBRARY_NAME
-      unset MESA_LOADER_DRIVER_OVERRIDE GALLIUM_DRIVER
-      unset WLR_RENDERER_ALLOW_SOFTWARE WLR_NO_HARDWARE_CURSORS AQ_NO_MODIFIERS
-      unset LIBGL_ALWAYS_SOFTWARE ARGVUS_LOW_POWER
-      export ARGVUS_VIRTUALIZATION=none
-      if command -v systemctl >/dev/null 2>&1 &&
-         systemctl --user show-environment >/dev/null 2>&1; then
-        systemctl --user unset-environment \
-          WLR_RENDERER_ALLOW_SOFTWARE WLR_NO_HARDWARE_CURSORS AQ_NO_MODIFIERS \
-          LIBGL_ALWAYS_SOFTWARE ARGVUS_LOW_POWER >/dev/null 2>&1 || true
-      fi
-      return
-      ;;
-  esac
-
-  unset WLR_RENDERER GBM_BACKEND LIBVA_DRIVER_NAME __GLX_VENDOR_LIBRARY_NAME
+configure_graphics() {
+  # Values of an earlier session must not choose the driver of this one.
+  unset GBM_BACKEND LIBVA_DRIVER_NAME __GLX_VENDOR_LIBRARY_NAME
   unset MESA_LOADER_DRIVER_OVERRIDE GALLIUM_DRIVER
+  unset AQ_NO_MODIFIERS LIBGL_ALWAYS_SOFTWARE ARGVUS_LOW_POWER ARGVUS_VM_RENDERER
+  export ARGVUS_VIRTUALIZATION=none
 
-  export ARGVUS_VIRTUALIZATION="$virtualization"
-  export WLR_RENDERER_ALLOW_SOFTWARE=1
-  export WLR_NO_HARDWARE_CURSORS=1
-  export AQ_NO_MODIFIERS=1
-  export LIBGL_ALWAYS_SOFTWARE=1
-  export ARGVUS_LOW_POWER=1
+  # `argvus virtualization` is the only place that decides what a virtual
+  # machine needs; the login greeter asks it too.
+  _session_environment="$(argvus virtualization environment 2>> "$LOG")" \
+    || log "could not detect virtualization; assuming physical hardware"
+  while IFS='=' read -r _name _value; do
+    case "$_name" in
+      ARGVUS_VIRTUALIZATION|ARGVUS_VM_RENDERER|ARGVUS_LOW_POWER|AQ_NO_MODIFIERS|LIBGL_ALWAYS_SOFTWARE)
+        export "$_name=$_value"
+        ;;
+    esac
+  done <<EOF
+$_session_environment
+EOF
+
+  # The user manager outlives a session. Drop what an earlier one left there and
+  # this one does not set; `sessionctl import-environment` imports the rest.
+  for _name in ARGVUS_VM_RENDERER ARGVUS_LOW_POWER AQ_NO_MODIFIERS LIBGL_ALWAYS_SOFTWARE; do
+    eval "_value=\${${_name}:-}"
+    [ -n "$_value" ] || set -- "$@" "$_name"
+  done
+  if [ "$#" -gt 0 ] && command -v systemctl >/dev/null 2>&1; then
+    systemctl --user unset-environment "$@" >/dev/null 2>&1 || true
+  fi
 }
 
 export XDG_CURRENT_DESKTOP="Hyprland"
@@ -152,9 +136,8 @@ unset GREETD_SOCK
 
 log "starting Argvus session"
 log "GDMSESSION=${GDMSESSION:-} DESKTOP_SESSION=${DESKTOP_SESSION:-} XDG_SESSION_CLASS=${XDG_SESSION_CLASS:-}"
-VIRTUALIZATION="$(detect_virtualization)"
-configure_virtual_machine "$VIRTUALIZATION"
-log "virtualization=${VIRTUALIZATION} WLR_RENDERER_ALLOW_SOFTWARE=${WLR_RENDERER_ALLOW_SOFTWARE:-0} AQ_NO_MODIFIERS=${AQ_NO_MODIFIERS:-0}"
+configure_graphics
+log "virtualization=${ARGVUS_VIRTUALIZATION} renderer=${ARGVUS_VM_RENDERER:-native} AQ_NO_MODIFIERS=${AQ_NO_MODIFIERS:-0}"
 # Resolve only this user's locale, with English as the unconfigured default.
 # shellcheck disable=SC1091
 . "$SYSTEM_CONFIG/session/sh/locale.sh"
